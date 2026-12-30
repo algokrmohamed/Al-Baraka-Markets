@@ -95,6 +95,9 @@ function pushOrderToCloud(order) {
 
 // ==================== INIT & AUTH ====================
 document.addEventListener('DOMContentLoaded', () => {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+  }
   adm.knownOrderIds = new Set(adm.orders.map((o) => o.id));
   document.getElementById('admHeaderName').textContent = `لوحة أدمن ${adm.settings.storeName}`;
   updateStoreOpenBtn();
@@ -1203,6 +1206,16 @@ function renderSettingsTab(wrap) {
             <label>رابط Firebase Realtime DB</label>
             <input type="url" id="stFirebase" value="${esc(s.firebaseUrl || '')}" placeholder="https://your-app-default-rtdb.firebaseio.com" />
           </div>
+          <div class="form-grid-2" style="margin-top:10px;">
+            <div class="field">
+              <label>Firebase API Key (لتفعيل SMS و Google الحقيقي)</label>
+              <input type="text" id="stFbApiKey" value="${esc(s.firebaseApiKey || '')}" placeholder="AIzaSy..." />
+            </div>
+            <div class="field">
+              <label>Firebase Auth Domain</label>
+              <input type="text" id="stFbAuthDomain" value="${esc(s.firebaseAuthDomain || '')}" placeholder="asowak-elbarka.firebaseapp.com" />
+            </div>
+          </div>
         </div>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
@@ -1247,7 +1260,9 @@ function saveAdmSettings(event) {
       .filter(Boolean),
     adminPin: document.getElementById('stPin').value.trim() || '1234',
     address: document.getElementById('stAddr').value.trim(),
-    firebaseUrl: document.getElementById('stFirebase').value.trim()
+    firebaseUrl: document.getElementById('stFirebase').value.trim(),
+    firebaseApiKey: document.getElementById('stFbApiKey').value.trim(),
+    firebaseAuthDomain: document.getElementById('stFbAuthDomain').value.trim()
   };
   saveAdmJSON(ADM_KEYS.settings, adm.settings);
   document.getElementById('admHeaderName').textContent = `لوحة أدمن ${adm.settings.storeName}`;

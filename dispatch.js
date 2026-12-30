@@ -29,6 +29,9 @@ function loadDspJSON(key, fallback) {
 }
 
   document.addEventListener('DOMContentLoaded', () => {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+  }
   dsp.knownIds = new Set(dsp.orders.map((o) => o.id));
   renderDispatch();
   pollDispatchCloud();

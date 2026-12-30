@@ -1,4 +1,4 @@
-const CACHE_NAME = 'asowak-elbarka-v18';
+const CACHE_NAME = 'asowak-elbarka-v22';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,11 @@ const ASSETS = [
   './delivery.js',
   './dispatch.js',
   './manifest.json',
+  './manifest-admin.json',
+  './manifest-dispatch.json',
+  './manifest-delivery.json',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
   './assets/logo.jpg',
   './assets/hero-box.jpg',
   './assets/tomatoes.jpg',

@@ -30,6 +30,9 @@ function loadDrvJSON(key, fallback) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+  }
   drv.knownAssignedIds = new Set(getMyOrders().map((o) => o.id));
   populateDriverSelect();
   renderDriverView();

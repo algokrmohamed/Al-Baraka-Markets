@@ -75,6 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateCartUI();
   updateOrdersBadge();
   startHeroSlider();
+  setupHeroSwipe();
   setupSearch();
   populateAreaSelects();
 });
@@ -264,17 +265,103 @@ function updateSelectedAreaPill() {
 // ==================== HERO SLIDER ====================
 function startHeroSlider() {
   if (state.heroTimer) clearInterval(state.heroTimer);
+  const count = document.querySelectorAll('#heroSlider .hero-slide').length || 2;
   state.heroTimer = setInterval(() => {
-    goHeroSlide((state.heroIndex + 1) % 2);
+    goHeroSlide((state.heroIndex + 1) % count);
   }, 5500);
 }
 
 function goHeroSlide(idx) {
-  state.heroIndex = idx;
-  const slides = document.querySelectorAll('.hero-slide');
-  const dots = document.querySelectorAll('.hero-dot');
-  slides.forEach((s, i) => s.classList.toggle('active', i === idx));
-  dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+  const slides = document.querySelectorAll('#heroSlider .hero-slide');
+  const dots = document.querySelectorAll('#heroDots .hero-dot');
+  if (!slides.length) return;
+  const total = slides.length;
+  state.heroIndex = ((idx % total) + total) % total;
+  slides.forEach((s, i) => {
+    s.style.transform = '';
+    s.style.transition = '';
+    s.classList.toggle('active', i === state.heroIndex);
+  });
+  dots.forEach((d, i) => d.classList.toggle('active', i === state.heroIndex));
+}
+
+function setupHeroSwipe() {
+  const slider = document.getElementById('heroSlider');
+  if (!slider) return;
+
+  let startX = 0;
+  let startY = 0;
+  let deltaX = 0;
+  let dragging = false;
+  let isHorizontal = null;
+
+  const getActiveSlide = () => slider.querySelector('.hero-slide.active');
+
+  const onStart = (x, y) => {
+    startX = x;
+    startY = y;
+    deltaX = 0;
+    dragging = true;
+    isHorizontal = null;
+    if (state.heroTimer) clearInterval(state.heroTimer);
+    const active = getActiveSlide();
+    if (active) active.style.transition = 'none';
+  };
+
+  const onMove = (x, y, e) => {
+    if (!dragging) return;
+    const dx = x - startX;
+    const dy = y - startY;
+    if (isHorizontal === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+      isHorizontal = Math.abs(dx) > Math.abs(dy);
+    }
+    if (!isHorizontal) return;
+    if (e && e.cancelable) e.preventDefault();
+    deltaX = dx;
+    const active = getActiveSlide();
+    if (active) {
+      active.style.transform = `translateX(${dx * 0.65}px)`;
+    }
+  };
+
+  const onEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    const active = getActiveSlide();
+    const threshold = 45;
+    if (isHorizontal && Math.abs(deltaX) >= threshold) {
+      // RTL natural swipe: swipe right -> next slide, swipe left -> previous slide
+      if (deltaX > 0) goHeroSlide(state.heroIndex + 1);
+      else goHeroSlide(state.heroIndex - 1);
+    } else if (active) {
+      active.style.transition = 'transform 0.25s ease';
+      active.style.transform = 'translateX(0)';
+    }
+    deltaX = 0;
+    isHorizontal = null;
+    startHeroSlider();
+  };
+
+  // Touch events (mobile)
+  slider.addEventListener('touchstart', (e) => {
+    if (e.target.closest('button, a')) return;
+    const t = e.touches[0];
+    onStart(t.clientX, t.clientY);
+  }, { passive: true });
+  slider.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    onMove(t.clientX, t.clientY, e);
+  }, { passive: false });
+  slider.addEventListener('touchend', onEnd, { passive: true });
+  slider.addEventListener('touchcancel', onEnd, { passive: true });
+
+  // Mouse drag events (desktop)
+  slider.addEventListener('mousedown', (e) => {
+    if (e.target.closest('button, a')) return;
+    onStart(e.clientX, e.clientY);
+  });
+  window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY, e));
+  window.addEventListener('mouseup', onEnd);
 }
 
 function scrollToProducts() {
@@ -1450,12 +1537,279 @@ function openBranchesModal() {
   openModal('areaModal');
 }
 
-function renderProfileView() {
+const AUTH_KEY = 'brk_customer_auth_v1';
+let pendingDemoOtp = null;
+let pendingPhoneNum = '';
+let firebaseAuthReady = null;
+let firebaseConfirmResult = null;
+let firebaseRecaptchaVerifier = null;
+
+function getCustomerAuth() {
+  return loadJSON(AUTH_KEY, null);
+}
+
+function setCustomerAuth(user) {
+  if (user) saveJSON(AUTH_KEY, user);
+  else localStorage.removeItem(AUTH_KEY);
+}
+
+function hasRealFirebaseAuth() {
+  const s = state.settings || {};
+  return Boolean(s.firebaseApiKey && s.firebaseAuthDomain);
+}
+
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const el = document.createElement('script');
+    el.src = src;
+    el.async = true;
+    el.onload = resolve;
+    el.onerror = reject;
+    document.head.appendChild(el);
+  });
+}
+
+async function ensureFirebaseAuth() {
+  if (!hasRealFirebaseAuth()) return null;
+  if (firebaseAuthReady) return firebaseAuthReady;
+  firebaseAuthReady = (async () => {
+    await loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+    await loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+    if (!window.firebase.apps.length) {
+      window.firebase.initializeApp({
+        apiKey: state.settings.firebaseApiKey.trim(),
+        authDomain: state.settings.firebaseAuthDomain.trim(),
+        databaseURL: (state.settings.firebaseUrl || DEFAULT_SETTINGS.firebaseUrl || '').trim(),
+        projectId: (state.settings.firebaseProjectId || '').trim() || undefined
+      });
+    }
+    return window.firebase.auth();
+  })().catch((e) => {
+    firebaseAuthReady = null;
+    console.warn('Firebase Auth init failed:', e);
+    return null;
+  });
+  return firebaseAuthReady;
+}
+
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((b) => {
+    b.classList.toggle('active', b.dataset.authTab === tab);
+  });
+  document.getElementById('authPhonePane').classList.toggle('hidden', tab !== 'phone');
+  document.getElementById('authGmailPane').classList.toggle('hidden', tab !== 'gmail');
+}
+
+function resetPhoneOtpFlow() {
+  pendingDemoOtp = null;
+  firebaseConfirmResult = null;
+  document.getElementById('authPhoneForm').classList.remove('hidden');
+  document.getElementById('authOtpForm').classList.add('hidden');
+  document.getElementById('authOtpInput').value = '';
+  document.getElementById('otpErrorMsg').classList.add('hidden');
+}
+
+async function sendPhoneOtp(event) {
+  event.preventDefault();
+  const phone = document.getElementById('authPhoneInput').value.trim();
+  if (!/^01[0-9]{9}$/.test(phone)) {
+    showToast('⚠️ ادخل رقم موبايل مصري صحيح (11 رقم)');
+    return;
+  }
+  pendingPhoneNum = phone;
+  const notice = document.getElementById('otpNoticeBox');
+  const btn = document.getElementById('sendOtpBtn');
+  document.getElementById('otpErrorMsg').classList.add('hidden');
+
+  if (hasRealFirebaseAuth()) {
+    btn.disabled = true;
+    btn.textContent = 'جاري إرسال الرسالة...';
+    const auth = await ensureFirebaseAuth();
+    if (auth) {
+      try {
+        if (!firebaseRecaptchaVerifier) {
+          firebaseRecaptchaVerifier = new window.firebase.auth.RecaptchaVerifier('authRecaptchaWrap', {
+            size: 'normal'
+          });
+        }
+        const intlPhone = `+2${phone}`;
+        firebaseConfirmResult = await auth.signInWithPhoneNumber(intlPhone, firebaseRecaptchaVerifier);
+        notice.innerHTML = `📲 تم إرسال رسالة SMS بها كود التحقق إلى <strong>${escapeHtml(phone)}</strong>`;
+        document.getElementById('authPhoneForm').classList.add('hidden');
+        document.getElementById('authOtpForm').classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'إرسال كود التحقق 📩';
+        return;
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'إرسال كود التحقق 📩';
+        showToast('⚠️ تعذر إرسال SMS عبر Firebase — تأكد من إعدادات Phone Auth');
+        return;
+      }
+    }
+    btn.disabled = false;
+    btn.textContent = 'إرسال كود التحقق 📩';
+  }
+
+  // Demo OTP fallback (honest — clearly labels that real SMS requires Firebase Auth setup)
+  pendingDemoOtp = String(Math.floor(100000 + Math.random() * 900000));
+  notice.innerHTML = `
+    <div><strong>وضع التجربة (SMS غير مفعّل بعد)</strong></div>
+    <div>كود التحقق للرقم <strong>${escapeHtml(phone)}</strong> هو:</div>
+    <div style="font-size:1.35rem;font-weight:900;letter-spacing:4px;margin-top:4px;color:var(--brand-dark);">${pendingDemoOtp}</div>
+  `;
+  document.getElementById('authPhoneForm').classList.add('hidden');
+  document.getElementById('authOtpForm').classList.remove('hidden');
+  showToast(`كود التحقق (تجريبي): ${pendingDemoOtp}`);
+}
+
+async function verifyPhoneOtp(event) {
+  event.preventDefault();
+  const code = document.getElementById('authOtpInput').value.trim();
+  const errEl = document.getElementById('otpErrorMsg');
+  errEl.classList.add('hidden');
+
+  if (firebaseConfirmResult) {
+    try {
+      const cred = await firebaseConfirmResult.confirm(code);
+      const user = {
+        uid: cred.user?.uid || `ph-${pendingPhoneNum}`,
+        method: 'phone',
+        name: loadJSON('brk_customer_profile_v1', {}).name || 'عميل أسواق البركة',
+        phone: pendingPhoneNum,
+        email: '',
+        verified: true,
+        realAuth: true
+      };
+      completeCustomerLogin(user);
+      return;
+    } catch {
+      errEl.textContent = '❌ كود التحقق غير صحيح، حاول مرة أخرى.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+  }
+
+  if (pendingDemoOtp && code === pendingDemoOtp) {
+    const user = {
+      uid: `ph-${pendingPhoneNum}`,
+      method: 'phone',
+      name: loadJSON('brk_customer_profile_v1', {}).name || 'عميل أسواق البركة',
+      phone: pendingPhoneNum,
+      email: '',
+      verified: true,
+      realAuth: false
+    };
+    completeCustomerLogin(user);
+  } else {
+    errEl.textContent = '❌ كود التحقق غير صحيح.';
+    errEl.classList.remove('hidden');
+  }
+}
+
+async function signInWithGoogleBtn() {
+  if (!hasRealFirebaseAuth()) {
+    showToast('⚠️ لتفعيل نافذة Google الرسمية، أضف إعدادات Firebase Auth في لوحة الأدمن');
+    document.getElementById('authGmailInput').focus();
+    return;
+  }
+  const auth = await ensureFirebaseAuth();
+  if (!auth) {
+    showToast('⚠️ تعذر تحميل خدمة Google Sign-In');
+    return;
+  }
+  try {
+    const provider = new window.firebase.auth.GoogleAuthProvider();
+    const res = await auth.signInWithPopup(provider);
+    const u = res.user;
+    completeCustomerLogin({
+      uid: u.uid,
+      method: 'gmail',
+      name: u.displayName || 'عميل أسواق البركة',
+      email: u.email || '',
+      phone: loadJSON('brk_customer_profile_v1', {}).phone || '',
+      verified: true,
+      realAuth: true
+    });
+  } catch {
+    showToast('⚠️ تم إلغاء تسجيل الدخول أو تعذر الاتصال بـ Google');
+  }
+}
+
+function signInWithGmailForm(event) {
+  event.preventDefault();
+  const email = document.getElementById('authGmailInput').value.trim().toLowerCase();
+  const name = document.getElementById('authGmailName').value.trim();
+  if (!email || !email.includes('@')) {
+    showToast('⚠️ أدخل بريد إلكتروني صحيح');
+    return;
+  }
+  const prevProf = loadJSON('brk_customer_profile_v1', {});
+  completeCustomerLogin({
+    uid: `em-${email}`,
+    method: 'gmail',
+    name: name || prevProf.name || email.split('@')[0],
+    email,
+    phone: prevProf.phone || '',
+    verified: false,
+    realAuth: false
+  });
+}
+
+function completeCustomerLogin(user) {
+  setCustomerAuth(user);
   const prof = loadJSON('brk_customer_profile_v1', {});
+  if (user.name && !prof.name) prof.name = user.name;
+  if (user.phone && !prof.phone) prof.phone = user.phone;
+  saveJSON('brk_customer_profile_v1', prof);
+  resetPhoneOtpFlow();
+  renderProfileView();
+  showToast('✅ تم تسجيل الدخول بنجاح');
+}
+
+function logoutCustomer() {
+  setCustomerAuth(null);
+  if (firebaseAuthReady) {
+    firebaseAuthReady.then((auth) => auth && auth.signOut().catch(() => {}));
+  }
+  resetPhoneOtpFlow();
+  renderProfileView();
+  showToast('تم تسجيل الخروج');
+}
+
+function renderProfileView() {
+  const user = getCustomerAuth();
+  const authCard = document.getElementById('profileAuthCard');
+  const loggedPane = document.getElementById('profileLoggedInPane');
+  const modeHint = document.getElementById('authModeHint');
+
+  if (modeHint) {
+    modeHint.classList.toggle('hidden', hasRealFirebaseAuth());
+  }
+
+  if (!user) {
+    authCard.classList.remove('hidden');
+    loggedPane.classList.add('hidden');
+    return;
+  }
+
+  authCard.classList.add('hidden');
+  loggedPane.classList.remove('hidden');
+
+  const prof = loadJSON('brk_customer_profile_v1', {});
+  const displayName = prof.name || user.name || 'عميل أسواق البركة';
+  document.getElementById('profAvatarLetter').textContent = displayName.charAt(0).toUpperCase();
+  document.getElementById('profUserDisplay').textContent = displayName;
+  document.getElementById('profUserContact').textContent = user.phone || user.email || '';
+  document.getElementById('profVerifyBadge').textContent = user.realAuth
+    ? '✓ حساب موثّق'
+    : (user.verified ? '✓ تم التحقق (تجريبي)' : '✓ مسجّل دخول');
+
   document.getElementById('profOrdersCount').textContent = state.orders.length;
   document.getElementById('profFavsCount').textContent = state.favorites.length;
-  document.getElementById('profName').value = prof.name || '';
-  document.getElementById('profPhone').value = prof.phone || '';
+  document.getElementById('profName').value = prof.name || user.name || '';
+  document.getElementById('profPhone').value = prof.phone || user.phone || '';
   document.getElementById('profStreet').value = prof.street || '';
   document.getElementById('profBld').value = prof.bld || '';
 }
@@ -1469,6 +1823,13 @@ function saveCustomerProfile(event) {
     bld: document.getElementById('profBld').value.trim()
   };
   saveJSON('brk_customer_profile_v1', prof);
+  const user = getCustomerAuth();
+  if (user) {
+    user.name = prof.name || user.name;
+    user.phone = prof.phone || user.phone;
+    setCustomerAuth(user);
+    document.getElementById('profUserDisplay').textContent = user.name || 'عميل أسواق البركة';
+  }
   showToast('✅ تم حفظ بياناتك بنجاح');
 }
 

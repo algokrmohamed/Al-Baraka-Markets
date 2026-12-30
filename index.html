@@ -234,30 +234,110 @@
     <!-- ==================== VIEW: PROFILE ==================== -->
     <section id="view-profile" class="app-view hidden">
       <div class="section-head">
-        <h2 class="section-title">👤 حسابي وبياناتي</h2>
+        <h2 class="section-title">👤 حسابي</h2>
         <button class="btn btn-sm btn-outline" onclick="switchView('home')">العودة للتسوق</button>
       </div>
-      <div class="kpi-grid" style="margin-bottom:14px;">
-        <div class="kpi-card" onclick="switchView('orders')" style="cursor:pointer;">
-          <div class="kpi-label">📦 طلباتي</div>
-          <div class="kpi-value" id="profOrdersCount">0</div>
+
+      <!-- Auth Card (Shown when customer is NOT signed in) -->
+      <div id="profileAuthCard" class="panel-card auth-card">
+        <div class="auth-hero">
+          <img src="assets/logo.jpg" alt="أسواق البركة" class="auth-logo" onerror="this.style.display='none'" />
+          <h3>أهلاً بك في أسواق البركة</h3>
+          <p>سجّل دخولك لمتابعة طلباتك وحفظ عناوينك بسهولة</p>
         </div>
-        <div class="kpi-card" onclick="switchView('favorites')" style="cursor:pointer;">
-          <div class="kpi-label">❤️ المفضلة</div>
-          <div class="kpi-value" id="profFavsCount">0</div>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" data-auth-tab="phone" onclick="switchAuthTab('phone')">📱 رقم الموبايل</button>
+          <button type="button" class="auth-tab" data-auth-tab="gmail" onclick="switchAuthTab('gmail')">📧 حساب جيميل</button>
         </div>
+
+        <!-- Phone + OTP Step -->
+        <div id="authPhonePane">
+          <form id="authPhoneForm" onsubmit="sendPhoneOtp(event)">
+            <div class="field">
+              <label>رقم الموبايل *</label>
+              <input type="tel" id="authPhoneInput" required inputmode="numeric" placeholder="010xxxxxxxx" pattern="01[0-9]{9}" title="ادخل رقم موبايل مصري مكون من 11 رقم" />
+            </div>
+            <div id="authRecaptchaWrap" style="margin-top:8px;"></div>
+            <button type="submit" class="btn btn-primary btn-block" id="sendOtpBtn" style="margin-top:12px;">إرسال كود التحقق 📩</button>
+          </form>
+
+          <form id="authOtpForm" class="hidden" onsubmit="verifyPhoneOtp(event)" style="margin-top:12px;">
+            <div id="otpNoticeBox" class="pay-info-box" style="margin-bottom:10px;text-align:center;"></div>
+            <div class="field">
+              <label>أدخل كود التحقق (6 أرقام) *</label>
+              <input type="text" id="authOtpInput" required inputmode="numeric" maxlength="6" placeholder="123456" style="text-align:center;font-size:1.25rem;letter-spacing:6px;font-weight:900;" />
+            </div>
+            <div id="otpErrorMsg" class="coupon-msg err hidden" style="margin-top:6px;"></div>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button type="submit" class="btn btn-primary" style="flex:1;">تأكيد والدخول ✅</button>
+              <button type="button" class="btn btn-outline" onclick="resetPhoneOtpFlow()">تغيير الرقم</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Gmail Sign-In Pane -->
+        <div id="authGmailPane" class="hidden">
+          <button type="button" class="btn btn-outline btn-block" id="googleSignInBtn" onclick="signInWithGoogleBtn()" style="margin-bottom:12px;border-color:#d1d5db;color:#1f2937;background:#fff;">
+            <span style="font-size:1.1rem;">G</span>
+            <span>المتابعة بحساب Google (جيميل)</span>
+          </button>
+          <div class="auth-divider"><span>أو أدخل بريدك يدوياً</span></div>
+          <form onsubmit="signInWithGmailForm(event)">
+            <div class="field">
+              <label>الاسم (اختياري)</label>
+              <input type="text" id="authGmailName" placeholder="مثال: أحمد محمد" />
+            </div>
+            <div class="field" style="margin-top:10px;">
+              <label>البريد الإلكتروني (Gmail) *</label>
+              <input type="email" id="authGmailInput" required placeholder="example@gmail.com" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" style="margin-top:12px;">تسجيل الدخول بالبريد ✅</button>
+          </form>
+        </div>
+
+        <p id="authModeHint" class="auth-mode-hint">
+          ملاحظة: إرسال رسائل SMS حقيقية أو نافذة Google الرسمية يتطلب تفعيل <strong>Firebase Authentication</strong> وإضافة إعداداته من لوحة الأدمن. حالياً يعمل كود التحقق في وضع التجربة.
+        </p>
       </div>
-      <div class="panel-card">
-        <h3 class="section-title" style="margin-bottom:12px;">📝 بياناتي المحفوظة (تُملأ تلقائياً عند الطلب)</h3>
-        <form onsubmit="saveCustomerProfile(event)">
-          <div class="form-grid-2">
-            <div class="field"><label>الاسم بالكامل</label><input type="text" id="profName" placeholder="اسمك" /></div>
-            <div class="field"><label>رقم الموبايل</label><input type="tel" id="profPhone" placeholder="010xxxxxxxx" /></div>
-            <div class="field"><label>اسم الشارع</label><input type="text" id="profStreet" placeholder="الشارع" /></div>
-            <div class="field"><label>رقم العمارة والدور</label><input type="text" id="profBld" placeholder="عمارة / دور / شقة" /></div>
+
+      <!-- Logged-in Profile Pane -->
+      <div id="profileLoggedInPane" class="hidden">
+        <div class="panel-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="prof-avatar" id="profAvatarLetter">ع</div>
+            <div>
+              <strong id="profUserDisplay" style="display:block;font-size:1rem;color:var(--brand-dark);">عميل أسواق البركة</strong>
+              <small id="profUserContact" style="color:var(--text-muted);display:block;"></small>
+              <span id="profVerifyBadge" class="status-pill status-delivered" style="display:inline-block;margin-top:4px;">✓ مسجّل دخول</span>
+            </div>
           </div>
-          <button type="submit" class="btn btn-primary" style="margin-top:12px;">💾 حفظ بياناتي</button>
-        </form>
+          <button type="button" class="btn btn-sm btn-danger" onclick="logoutCustomer()">تسجيل الخروج</button>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom:14px;">
+          <div class="kpi-card" onclick="switchView('orders')" style="cursor:pointer;">
+            <div class="kpi-label">📦 طلباتي</div>
+            <div class="kpi-value" id="profOrdersCount">0</div>
+          </div>
+          <div class="kpi-card" onclick="switchView('favorites')" style="cursor:pointer;">
+            <div class="kpi-label">❤️ المفضلة</div>
+            <div class="kpi-value" id="profFavsCount">0</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3 class="section-title" style="margin-bottom:12px;">📝 بياناتي المحفوظة (تُملأ تلقائياً عند الطلب)</h3>
+          <form onsubmit="saveCustomerProfile(event)">
+            <div class="form-grid-2">
+              <div class="field"><label>الاسم بالكامل</label><input type="text" id="profName" placeholder="اسمك" /></div>
+              <div class="field"><label>رقم الموبايل</label><input type="tel" id="profPhone" placeholder="010xxxxxxxx" /></div>
+              <div class="field"><label>اسم الشارع</label><input type="text" id="profStreet" placeholder="الشارع" /></div>
+              <div class="field"><label>رقم العمارة والدور</label><input type="text" id="profBld" placeholder="عمارة / دور / شقة" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:12px;">💾 حفظ بياناتي</button>
+          </form>
+        </div>
       </div>
     </section>
   </main>
@@ -347,14 +427,19 @@
       <span class="bnav-icon">🗂️</span>
       <span>الأقسام</span>
     </button>
-    <button class="bnav-btn" data-view="profile" onclick="switchView('profile')">
-      <span class="bnav-icon">👤</span>
-      <span>حسابي</span>
-    </button>
     <button class="bnav-btn" onclick="openCart()">
       <span class="bnav-icon">🛒</span>
       <span>السلة</span>
       <span class="bnav-badge hidden" id="bnavCartBadge">0</span>
+    </button>
+    <button class="bnav-btn" data-view="orders" onclick="switchView('orders')">
+      <span class="bnav-icon">📦</span>
+      <span>طلباتي</span>
+      <span class="bnav-badge hidden" id="bnavOrdersBadge">0</span>
+    </button>
+    <button class="bnav-btn" data-view="profile" onclick="switchView('profile')">
+      <span class="bnav-icon">👤</span>
+      <span>حسابي</span>
     </button>
   </nav>
 
