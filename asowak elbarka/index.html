@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#15803d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="أسواق البركة" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="أسواق البركة - اطلب الخضار والفاكهة الطازجة أونلاين وتوصيل سريع لباب بيتك" />
+  <title>أسواق البركة | خضار وفاكهة طازجة وتوصيل سريع</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/jpeg" href="assets/logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Sticky Header -->
+  <header class="app-header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand-group" onclick="switchView('home')">
+          <img src="assets/logo.jpg" alt="أسواق البركة" class="brand-logo" id="brandLogoImg" onerror="this.style.display='none'" />
+          <div class="brand-text">
+            <h1 id="headerStoreName">أسواق البركة</h1>
+            <p>خضار وفاكهة طازجة يومياً</p>
+          </div>
+        </div>
+
+        <button class="location-pill" onclick="openLocationModal()" title="تحديد أو تغيير موقعك الرسمي">
+          <span>📍</span>
+          <span class="loc-text" id="selectedAreaLabel">حدد موقعك</span>
+          <span class="eta-badge" id="selectedAreaEta">GPS</span>
+        </button>
+
+        <div class="header-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="دوّر على طماطم، مانجو، موز، بوكس التوفير..." autocomplete="off" />
+          <button class="clear-search hidden" id="clearSearchBtn" onclick="clearSearch()" aria-label="مسح البحث">✕</button>
+        </div>
+
+        <nav class="desktop-nav">
+          <button class="nav-link-btn active" data-view="home" onclick="switchView('home')">🏠 الرئيسية</button>
+          <button class="nav-link-btn" data-view="categories" onclick="switchView('categories')">🗂️ الأقسام</button>
+          <button class="nav-link-btn" data-view="favorites" onclick="switchView('favorites')">❤️ المفضلة</button>
+          <button class="nav-link-btn" data-view="orders" onclick="switchView('orders')">📦 طلباتي</button>
+        </nav>
+
+        <div class="header-actions">
+          <button class="cart-btn" onclick="openCart()">
+            <span>🛒 السلة</span>
+            <span class="cart-count" id="headerCartCount">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container">
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home" class="app-view">
+
+      <!-- Hero Carousel -->
+      <div class="hero-section">
+        <div class="hero-slider" id="heroSlider">
+          <div class="hero-slide active" style="background-image: url('assets/hero-box.jpg');">
+            <div class="hero-content">
+              <div class="hero-pill">✨ قطفة اليوم الطازجة</div>
+              <h2 id="heroTitleText">خضار وفاكهة أسواق البركة لحد باب بيتك</h2>
+              <p id="heroSubtitleText">بننقي لك أحلى حباية بإيدينا ونوصلها لك خلال 30 دقيقة بأحسن سعر وجودة مضمونة.</p>
+              <div class="hero-cta-row">
+                <button class="btn btn-white" onclick="openCategoryTab('vegetables')">🥦 قسم الخضروات</button>
+                <button class="btn btn-accent" onclick="openCategoryTab('honey')">🍯 قسم العسل والبلح</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-slide slide-amber" style="background-image: linear-gradient(120deg, #b45309 0%, #ea580c 45%, #15803d 100%);">
+            <div class="hero-content">
+              <div class="hero-pill">🥬 طازج يومياً</div>
+              <h2>خضروات وفاكهة وورقيات منتقاة بعناية</h2>
+              <p>اطلب احتياجات بيتك من الأقسام الأربعة وتصلك طازجة في أسرع وقت.</p>
+              <div class="hero-cta-row">
+                <button class="btn btn-white" onclick="openCategoryTab('vegetables')">🥦 قسم الخضروات</button>
+                <button class="btn btn-accent" onclick="openCategoryTab('fruits')">🍎 قسم الفاكهة</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-dots" id="heroDots">
+          <button class="hero-dot active" onclick="goHeroSlide(0)" aria-label="بنر 1"></button>
+          <button class="hero-dot" onclick="goHeroSlide(1)" aria-label="بنر 2"></button>
+        </div>
+      </div>
+
+      <!-- Trust Badges -->
+      <div class="trust-grid">
+        <div class="trust-card">
+          <div class="trust-icon">⚡</div>
+          <div>
+            <h4>توصيل في 30 دقيقة</h4>
+            <p>لباب بيتك بأسرع وقت</p>
+          </div>
+        </div>
+        <div class="trust-card">
+          <div class="trust-icon">🥬</div>
+          <div>
+            <h4>طازج يوم بيوم</h4>
+            <p>تنقية يدوية بعناية</p>
+          </div>
+        </div>
+        <div class="trust-card">
+          <div class="trust-icon">💰</div>
+          <div>
+            <h4>دفع سهل ومرن</h4>
+            <p>عند الاستلام أو إنستاباي</p>
+          </div>
+        </div>
+        <div class="trust-card">
+          <div class="trust-icon">🔄</div>
+          <div>
+            <h4>ضمان الاستبدال</h4>
+            <p>لو أي صنف مش عاجبك</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Deals Row -->
+      <div class="deals-banner" id="dealsSection">
+        <div class="deals-head">
+          <h3 class="section-title">🔥 عروض اليوم القوية <span class="deal-tag">خصومات طازجة</span></h3>
+          <button class="btn btn-sm btn-outline" onclick="switchView('categories')">تصفح الأقسام</button>
+        </div>
+        <div class="deals-scroll" id="dealsScroll"></div>
+      </div>
+
+    </section>
+
+    <!-- ==================== VIEW: CATEGORIES ==================== -->
+    <section id="view-categories" class="app-view hidden">
+      <div class="section-head">
+        <h2 class="section-title">🗂️ الأقسام</h2>
+        <span class="section-sub">اختار قسم وشوف منتجاته</span>
+      </div>
+      <div class="dept-grid" id="deptGrid"></div>
+
+      <div class="section-head" id="productsAnchor">
+        <span class="section-sub" id="productsCountLabel">جاري التحميل...</span>
+        <div class="products-tools">
+          <select class="sort-select" id="sortSelect" onchange="renderProducts()">
+            <option value="featured">الأكثر طلباً</option>
+            <option value="price-asc">السعر: من الأقل للأعلى</option>
+            <option value="price-desc">السعر: من الأعلى للأقل</option>
+            <option value="discount">أعلى خصم</option>
+          </select>
+          <button class="btn btn-sm btn-outline hidden" id="resetFiltersBtn" onclick="resetFilters()">إعادة ضبط</button>
+        </div>
+      </div>
+      <div class="categories-bar" id="categoriesBar"></div>
+      <div class="products-grid" id="productsGrid"></div>
+    </section>
+
+    <!-- ==================== VIEW: CATEGORIES ==================== -->
+    <section id="view-categories" class="app-view hidden">
+      <div class="section-head">
+        <h2 class="section-title">🗂️ الأقسام</h2>
+        <button class="btn btn-sm btn-outline" onclick="switchView('home')">العودة للرئيسية</button>
+      </div>
+      <div class="cat-banners-grid" id="catPageBar"></div>
+      <div class="section-head">
+        <span class="section-sub" id="catPageCountLabel">جاري التحميل...</span>
+        <select class="sort-select" id="catPageSort" onchange="renderCategoriesView()">
+          <option value="featured">الأكثر طلباً</option>
+          <option value="price-asc">السعر: من الأقل للأعلى</option>
+          <option value="price-desc">السعر: من الأعلى للأقل</option>
+          <option value="discount">أعلى خصم</option>
+        </select>
+      </div>
+      <div class="products-grid" id="catPageGrid"></div>
+    </section>
+
+    <!-- ==================== VIEW: FAVORITES ==================== -->
+    <section id="view-favorites" class="app-view hidden">
+      <div class="section-head">
+        <h2 class="section-title">❤️ قائمة المفضلة</h2>
+        <button class="btn btn-sm btn-outline" onclick="switchView('home')">العودة للتسوق</button>
+      </div>
+      <div class="products-grid" id="favoritesGrid"></div>
+    </section>
+
+    <!-- ==================== VIEW: ORDERS ==================== -->
+    <section id="view-orders" class="app-view hidden">
+      <div class="section-head">
+        <h2 class="section-title">📦 طلباتي ومتابعة التوصيل</h2>
+        <button class="btn btn-sm btn-outline" onclick="switchView('home')">طلب جديد</button>
+      </div>
+      <div id="ordersListContainer"></div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4 id="footerStoreName">أسواق البركة</h4>
+          <p id="footerStoreAddress">خدمة توصيل الخضار والفاكهة الطازجة يومياً لحد باب بيتك بأسرع وقت وأفضل جودة.</p>
+          <p>📞 واتساب وطلبات: <strong id="footerPhone">01000000000</strong></p>
+          <p>⏰ مواعيد العمل: يومياً من 8 صباحاً حتى 12 منتصف الليل</p>
+        </div>
+        <div>
+          <h4>أقسامنا</h4>
+          <a href="javascript:void(0)" onclick="openCategoryTab('vegetables')">قسم الخضروات</a>
+          <a href="javascript:void(0)" onclick="openCategoryTab('fruits')">قسم الفاكهة</a>
+          <a href="javascript:void(0)" onclick="openCategoryTab('herbs')">الورقيات</a>
+          <a href="javascript:void(0)" onclick="openCategoryTab('dates')">البلح</a>
+          <a href="javascript:void(0)" onclick="openCategoryTab('honey')">العسل</a>
+          <a href="javascript:void(0)" onclick="openCategoryTab('canned')">المعلبات</a>
+        </div>
+        <div>
+          <h4>خدمة العملاء</h4>
+          <a href="javascript:void(0)" onclick="switchView('orders')">متابعة طلباتي</a>
+          <a href="javascript:void(0)" onclick="switchView('favorites')">المفضلة</a>
+          <a href="javascript:void(0)" onclick="openWhatsAppSupport()">تواصل معنا عبر واتساب</a>
+        </div>
+      </div>
+
+      <!-- App Download Banner (Android & iOS) -->
+      <div class="app-download-banner" id="downloadAppSection">
+        <div class="adb-text">
+          <span class="adb-pill">📲 تطبيق أسواق البركة للموبايل</span>
+          <h3>حمّل التطبيق على موبايلك وتسوّق أسرع</h3>
+          <p>متاح للتثبيت المباشر على هواتف أندرويد وآيفون لطلب الخضار والفاكهة بضغطة واحدة.</p>
+        </div>
+        <div class="store-badges">
+          <button type="button" class="store-badge-btn" onclick="triggerAppInstall('android')">
+            <span class="sb-icon">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+                <path d="M3.609 1.814 13.792 12 3.61 22.186a2.372 2.372 0 0 1-.497-1.454V3.268c0-.54.183-1.04.496-1.454zm10.89 10.893 2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198 2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658 16.8 8.99l-2.302 2.302-8.634-8.634z"/>
+              </svg>
+            </span>
+            <span class="sb-labels">
+              <small>للتحميل على</small>
+              <strong>Android (أندرويد)</strong>
+            </span>
+          </button>
+
+          <button type="button" class="store-badge-btn" onclick="triggerAppInstall('ios')">
+            <span class="sb-icon">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.68-.83 1.14-1.99 1.01-3.15-.98.04-2.16.65-2.86 1.48-.62.72-1.17 1.9-1.02 3.03 1.09.08 2.19-.55 2.87-1.36"/>
+              </svg>
+            </span>
+            <span class="sb-labels">
+              <small>للتحميل على</small>
+              <strong>iOS (آيفون)</strong>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="footer-copy">© 2026 أسواق البركة — جميع الحقوق محفوظة</div>
+    </div>
+  </footer>
+
+  <!-- Mobile Floating Cart Bar -->
+  <div class="floating-cart-bar hidden" id="floatingCartBar" onclick="openCart()">
+    <div class="fc-info">
+      <span class="fc-count" id="fcCount">0</span>
+      <span>عرض السلة وإتمام الطلب</span>
+    </div>
+    <strong id="fcTotal">0 ج.م</strong>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="bnav-btn active" data-view="home" onclick="switchView('home')">
+      <span class="bnav-icon">🏠</span>
+      <span>الرئيسية</span>
+    </button>
+    <button class="bnav-btn" data-view="categories" onclick="switchView('categories')">
+      <span class="bnav-icon">🗂️</span>
+      <span>الأقسام</span>
+    </button>
+    <button class="bnav-btn" data-view="favorites" onclick="switchView('favorites')">
+      <span class="bnav-icon">❤️</span>
+      <span>المفضلة</span>
+    </button>
+    <button class="bnav-btn" data-view="orders" onclick="switchView('orders')">
+      <span class="bnav-icon">📦</span>
+      <span>طلباتي</span>
+      <span class="bnav-badge hidden" id="bnavOrdersBadge">0</span>
+    </button>
+    <button class="bnav-btn" onclick="openCart()">
+      <span class="bnav-icon">🛒</span>
+      <span>السلة</span>
+      <span class="bnav-badge hidden" id="bnavCartBadge">0</span>
+    </button>
+  </nav>
+
+  <!-- ==================== CART DRAWER ==================== -->
+  <div class="overlay" id="cartOverlay" onclick="if(event.target===this) closeCart()">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3>🛒 سلة المشتريات <span id="cartDrawerCount" style="color:var(--brand);font-size:0.9rem;"></span></h3>
+        <button class="close-btn" onclick="closeCart()" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="free-ship-bar" id="freeShipBar">
+        <p id="freeShipText">أضف منتجات لتوصيل مجاني!</p>
+        <div class="progress-track">
+          <div class="progress-fill" id="freeShipProgress" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="drawer-body" id="cartItemsBody"></div>
+
+      <div class="drawer-foot" id="cartFooter">
+        <div class="coupon-row">
+          <input type="text" id="couponInput" placeholder="كود الخصم (مثال: BARAKA10)" />
+          <button class="btn btn-sm btn-primary" onclick="applyCoupon()">تطبيق</button>
+        </div>
+        <div class="coupon-msg hidden" id="couponMsg"></div>
+        <div id="cartSummaryBox"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn btn-primary btn-block" onclick="openCheckout()">إتمام الطلب الآن ✅</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CHECKOUT MODAL ==================== -->
+  <div class="modal-overlay" id="checkoutModal" onclick="if(event.target===this) closeModal('checkoutModal')">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🧾 إتمام الطلب وتفاصيل التوصيل</h3>
+        <button class="close-btn" onclick="closeModal('checkoutModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="checkoutForm" onsubmit="submitOrder(event)">
+          <div class="form-grid-2">
+            <div class="field">
+              <label>الاسم بالكامل *</label>
+              <input type="text" id="custName" required placeholder="مثال: أحمد محمد" />
+            </div>
+            <div class="field">
+              <label>رقم الموبايل (واتساب) *</label>
+              <input type="tel" id="custPhone" required placeholder="010xxxxxxxx" pattern="01[0-9]{9}" title="ادخل رقم موبايل مصري صحيح مكون من 11 رقم" />
+            </div>
+          </div>
+
+          <div class="panel-card" style="background:var(--brand-soft);border-color:#cce7d4;margin-top:12px;">
+            <strong style="display:block;font-size:0.86rem;margin-bottom:8px;color:var(--brand-dark);">📍 موقع التوصيل</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <button type="button" class="btn btn-sm btn-primary" onclick="useOfficialLocationInCheckout()">استخدام موقعي الرسمي</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="requestGpsForCheckout()">📡 تحديد بالـ GPS الآن</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="clearCheckoutAddressForManual()">✏️ كتابة يدوياً</button>
+            </div>
+            <div id="checkoutGpsStatus" class="hidden" style="font-size:0.78rem;color:var(--brand-dark);font-weight:700;"></div>
+          </div>
+
+          <div class="form-grid-2" style="margin-top:12px;">
+            <div class="field">
+              <label>منطقة التوصيل *</label>
+              <select id="custArea" required onchange="onCheckoutAreaChange()"></select>
+            </div>
+            <div class="field">
+              <label>موعد التوصيل</label>
+              <select id="custSlot">
+                <option value="توصيل فوري (خلال 30 - 45 دقيقة)">⚡ توصيل فوري (خلال 30 - 45 دقيقة)</option>
+                <option value="خلال ساعتين">🕐 خلال ساعتين</option>
+                <option value="المساء (6 م - 9 م)">🌙 المساء (6 م - 9 م)</option>
+                <option value="غداً صباحاً (9 ص - 12 م)">🌅 غداً صباحاً (9 ص - 12 م)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="panel-card" style="background:var(--brand-soft);border-color:#cce7d4;margin-top:12px;">
+            <strong style="display:block;font-size:0.86rem;margin-bottom:8px;color:var(--brand-dark);">📍 موقع التوصيل</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <button type="button" class="btn btn-sm btn-primary" onclick="useOfficialLocationInCheckout()">استخدام موقعي الرسمي</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="requestGpsForCheckout()">📡 تحديد بالـ GPS الآن</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="clearCheckoutAddressForManual()">✏️ كتابة يدوياً</button>
+            </div>
+            <div id="checkoutGpsStatus" class="hidden" style="font-size:0.78rem;color:var(--brand-dark);font-weight:700;"></div>
+          </div>
+
+          <div class="form-grid-2" style="margin-top:12px;">
+            <div class="field">
+              <label>اسم الشارع *</label>
+              <input type="text" id="custStreet" required placeholder="مثال: شارع الجمهورية" />
+            </div>
+            <div class="field">
+              <label>رقم العمارة / البيت *</label>
+              <input type="text" id="custBuilding" required placeholder="مثال: عمارة 14" />
+            </div>
+          </div>
+
+          <div class="panel-card" style="background:var(--brand-soft);border-color:#cce7d4;margin-top:12px;">
+            <strong style="display:block;font-size:0.86rem;margin-bottom:8px;color:var(--brand-dark);">📍 موقع التوصيل</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <button type="button" class="btn btn-sm btn-primary" onclick="useOfficialLocationInCheckout()">استخدام موقعي الرسمي</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="requestGpsForCheckout()">📡 تحديد بالـ GPS الآن</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="clearCheckoutAddressForManual()">✏️ كتابة يدوياً</button>
+            </div>
+            <div id="checkoutGpsStatus" class="hidden" style="font-size:0.78rem;color:var(--brand-dark);font-weight:700;"></div>
+          </div>
+
+          <div class="form-grid-2" style="margin-top:12px;">
+            <div class="field">
+              <label>الدور ورقم الشقة *</label>
+              <input type="text" id="custFloorApt" required placeholder="مثال: الدور 3 - شقة 6" />
+            </div>
+            <div class="field">
+              <label>علامة مميزة (اختياري)</label>
+              <input type="text" id="custLandmark" placeholder="مثال: بجوار صيدلية النور" />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label>ملاحظات للطلب (اختياري)</label>
+            <textarea id="custNotes" rows="2" placeholder="مثال: الطماطم جامدة، الموز أخضر شوية، رن الجرس..."></textarea>
+          </div>
+
+          <div class="field" style="margin-top:14px;">
+            <label>طريقة الدفع *</label>
+            <div class="pay-methods" id="payMethods">
+              <label class="pay-option selected" data-pay="cash" onclick="selectPayMethod('cash')">
+                <input type="radio" name="payMethod" value="cash" checked />
+                <div>
+                  <strong>💵 عند الاستلام</strong>
+                  <small>كاش للمندوب</small>
+                </div>
+              </label>
+              <label class="pay-option" data-pay="instapay" onclick="selectPayMethod('instapay')">
+                <input type="radio" name="payMethod" value="instapay" />
+                <div>
+                  <strong>🏦 إنستاباي</strong>
+                  <small>تحويل فوري</small>
+                </div>
+              </label>
+              <label class="pay-option" data-pay="visa" onclick="selectPayMethod('visa')">
+                <input type="radio" name="payMethod" value="visa" />
+                <div>
+                  <strong>💳 فيزا / بطاقة</strong>
+                  <small>ماكينة مع المندوب</small>
+                </div>
+              </label>
+              <label class="pay-option" data-pay="wallet" onclick="selectPayMethod('wallet')">
+                <input type="radio" name="payMethod" value="wallet" />
+                <div>
+                  <strong>📱 فودافون كاش</strong>
+                  <small>محفظة إلكترونية</small>
+                </div>
+              </label>
+            </div>
+            <div class="pay-info-box hidden" id="payInfoBox"></div>
+          </div>
+
+          <div class="panel-card" style="margin-top:14px;background:var(--surface-alt);" id="checkoutSummary"></div>
+
+          <button type="submit" class="btn btn-primary btn-block" style="padding:13px;font-size:1rem;">
+            تأكيد الطلب وإرساله 🚀
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCT DETAIL MODAL ==================== -->
+  <div class="modal-overlay" id="productModal" onclick="if(event.target===this) closeModal('productModal')">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3 id="pmTitle">تفاصيل المنتج</h3>
+        <button class="close-btn" onclick="closeModal('productModal')">✕</button>
+      </div>
+      <div class="modal-body" id="pmBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ORDER CONFIRMATION MODAL ==================== -->
+  <div class="modal-overlay" id="orderSuccessModal" onclick="if(event.target===this) closeModal('orderSuccessModal')">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3>🎉 تم استلام طلبك بنجاح!</h3>
+        <button class="close-btn" onclick="closeModal('orderSuccessModal')">✕</button>
+      </div>
+      <div class="modal-body" id="orderSuccessBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== AREA SELECT MODAL ==================== -->
+  <div class="modal-overlay" id="areaModal" onclick="if(event.target===this) closeModal('areaModal')">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3>📍 اختر منطقة التوصيل</h3>
+        <button class="close-btn" onclick="closeModal('areaModal')">✕</button>
+      </div>
+      <div class="modal-body" id="areaListBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== APP INSTALL MODAL (Android & iOS) ==================== -->
+  <div class="modal-overlay" id="installAppModal" onclick="if(event.target===this) closeModal('installAppModal')">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3 id="installModalTitle">📲 تحميل تطبيق أسواق البركة</h3>
+        <button class="close-btn" onclick="closeModal('installAppModal')">✕</button>
+      </div>
+      <div class="modal-body" id="installModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Hidden Printable Receipt -->
+  <div id="receiptPrintArea" style="display:none;"></div>
+
+  <!-- Floating AI Assistant Button & Chat Box -->
+  <button class="ai-fab" id="aiFabBtn" onclick="toggleAiChat()" title="مساعد أسواق البركة الذكي" aria-label="مساعد أسواق البركة الذكي">
+    🤖
+  </button>
+
+  <div class="ai-chat-box hidden" id="aiChatBox">
+    <div class="ai-chat-head">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:1.3rem;">🤖</span>
+        <div>
+          <strong>مساعد أسواق البركة</strong>
+          <small>اسألني عن المواعيد، الأصناف، الأسعار، والعروض</small>
+        </div>
+      </div>
+      <button class="close-btn" onclick="toggleAiChat()" style="width:28px;height:28px;font-size:0.9rem;">✕</button>
+    </div>
+    <div class="ai-chat-messages" id="aiChatMessages"></div>
+    <div class="ai-quick-chips" id="aiQuickChips">
+      <button onclick="askAiQuick('مواعيد العمل')">⏰ المواعيد</button>
+      <button onclick="askAiQuick('إيه العروض النهاردة؟')">🔥 العروض</button>
+      <button onclick="askAiQuick('إيه الأصناف المتاحة؟')">🥦 الأصناف</button>
+      <button onclick="askAiQuick('التوصيل بكام؟')">🚚 التوصيل</button>
+    </div>
+    <form class="ai-chat-input" onsubmit="handleAiSubmit(event)">
+      <input type="text" id="aiInput" placeholder="اسأل عن أي صنف أو عرض..." autocomplete="off" />
+      <button type="submit" class="btn btn-sm btn-primary">إرسال</button>
+    </form>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

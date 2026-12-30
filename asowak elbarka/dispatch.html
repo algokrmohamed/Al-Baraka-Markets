@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f5132" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>تطبيق رفع الأوردرات | أسواق البركة</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/jpeg" href="assets/logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body style="background:#f1f5f2;padding-bottom:32px;">
+
+  <header style="background:#0f5132;color:#fff;padding:12px 0;position:sticky;top:0;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,0.18);">
+    <div class="container" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="assets/logo.jpg" alt="أسواق البركة" style="width:40px;height:40px;border-radius:11px;object-fit:cover;background:#fff;" onerror="this.style.display='none'" />
+        <div>
+          <h1 style="margin:0;font-size:1.08rem;font-weight:900;">📲 تطبيق رفع الأوردرات — أسواق البركة</h1>
+          <small style="color:rgba(255,255,255,0.82);font-size:0.75rem;">استقبال الطلبات وتوزيعها على المندوبين فوراً</small>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-white" onclick="openManualOrderModal()">➕ إضافة أوردر يدوي</button>
+        <button class="btn btn-sm btn-white" onclick="openReceiptScanner()">📷 تصوير فاتورة PDF</button>
+        <button class="btn btn-sm btn-accent" onclick="requestDispatchNotif()">🔔 تفعيل الصوت</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:16px;">
+    <div id="dspAlertBanner" class="hidden" style="background:linear-gradient(90deg,#ea580c,#f97316);color:#fff;border-radius:14px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <strong id="dspAlertText">🔔 وصلك طلب جديد الآن!</strong>
+      <button class="btn btn-sm btn-white" onclick="document.getElementById('dspAlertBanner').classList.add('hidden')">حسناً</button>
+    </div>
+
+    <div class="kpi-grid" id="dspKpis" style="margin-bottom:14px;"></div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+      <button class="btn btn-sm btn-primary" id="flt-pending" onclick="setDspFilter('pending')">🆕 بانتظار المندوب</button>
+      <button class="btn btn-sm btn-outline" id="flt-delivering" onclick="setDspFilter('delivering')">🛵 في الطريق</button>
+      <button class="btn btn-sm btn-outline" id="flt-all" onclick="setDspFilter('all')">📋 الكل</button>
+    </div>
+
+    <div id="dspOrdersList"></div>
+  </main>
+
+  <!-- MANUAL ORDER & INVOICE MODAL -->
+  <div class="modal-overlay" id="manualOrderModal" onclick="if(event.target===this) closeManualModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>➕ إضافة أوردر يدوي وفاتورة جديدة</h3>
+        <button class="close-btn" onclick="closeManualModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="submitManualOrder(event)">
+          <div class="form-grid-2">
+            <div class="field"><label>اسم العميل *</label><input type="text" id="mCustName" required placeholder="مثال: أ/ محمد" /></div>
+            <div class="field"><label>رقم الموبايل *</label><input type="tel" id="mCustPhone" required placeholder="010xxxxxxxx" /></div>
+          </div>
+          <div class="form-grid-2" style="margin-top:10px;">
+            <div class="field"><label>المنطقة *</label><select id="mCustArea" required></select></div>
+            <div class="field">
+              <label>طريقة الدفع *</label>
+              <select id="mPayMethod">
+                <option value="cash">💵 كاش عند الاستلام</option>
+                <option value="visa">💳 فيزا / بطاقة</option>
+                <option value="instapay">🏦 إنستاباي</option>
+                <option value="wallet">📱 فودافون كاش</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label>العنوان بالتفصيل (الشارع، رقم العمارة، الدور) *</label>
+            <input type="text" id="mCustAddress" required placeholder="مثال: شارع النيل، عمارة 12، الدور 3" />
+          </div>
+
+          <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:0.88rem;">🧾 تفاصيل الفاتورة</strong>
+              <button type="button" class="btn btn-sm btn-outline" onclick="addManualItemRow()">➕ إضافة صنف</button>
+            </div>
+            <div id="mItemsContainer"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-weight:900;font-size:1rem;color:var(--brand-dark);">
+              <span>إجمالي الفاتورة (شامل التوصيل):</span>
+              <span id="mTotalPreview">0 ج.م</span>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label>رفع للمندوب فوراً *</label>
+            <select id="mDriverSelect" required></select>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary" style="flex:1;" onclick="window._printAfterManual=false">حفظ ورفع للمندوب 🚀</button>
+            <button type="submit" class="btn btn-accent" style="flex:1;" onclick="window._printAfterManual=true">حفظ ورفع + طباعة الفاتورة 🖨️</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECEIPT CAMERA SCANNER -> PDF MODAL -->
+  <div class="modal-overlay" id="scannerModal" onclick="if(event.target===this) closeScannerModal()">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3>📷 تصوير الفاتورة وتحويلها PDF</h3>
+        <button class="close-btn" onclick="closeScannerModal()">✕</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <p style="margin-top:0;font-size:0.84rem;color:var(--text-muted);">صوّر الفاتورة بكاميرا التابلت أو الموبايل، وهيتم تحسين وضوحها تلقائياً وتحويلها لـ PDF جاهز للطباعة.</p>
+        <input type="file" id="scanFileInput" accept="image/*" capture="environment" class="hidden" onchange="processScannedReceipt(event)" />
+        <button type="button" class="btn btn-primary btn-block" onclick="document.getElementById('scanFileInput').click()">📸 التقط صورة الفاتورة الآن</button>
+        <div id="scanPreviewWrap" class="hidden" style="margin-top:12px;">
+          <img id="scanPreviewImg" alt="معاينة الفاتورة" style="max-height:300px;margin:0 auto 10px;border-radius:10px;border:1px solid var(--border);" />
+          <button type="button" class="btn btn-accent btn-block" onclick="printScannedAsPdf()">📄 حفظ / طباعة كـ PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="receiptPrintArea" style="display:none;"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="data.js"></script>
+  <script src="dispatch.js"></script>
+</body>
+</html>
