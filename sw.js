@@ -1,4 +1,4 @@
-const CACHE_NAME = 'asowak-elbarka-v13';
+const CACHE_NAME = 'asowak-elbarka-v15';
 const ASSETS = [
   './',
   './index.html',
