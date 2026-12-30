@@ -64,6 +64,13 @@ let deferredInstallPrompt = null;
 let orderBroadcast = null;
 
 document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    const sp = document.getElementById('splashScreen');
+    if (sp) {
+      sp.style.opacity = '0';
+      setTimeout(() => sp.remove(), 480);
+    }
+  }, 1600);
   initServiceWorker();
   setupLiveSync();
   fetchCloudCatalog();
